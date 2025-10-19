@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slat</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+    /* ===== GRADIENT & PAGE ===== */
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .gradient-overlay {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: radial-gradient(circle at 20% 30%, rgba(40,40,60,0.3) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 70%, rgba(60,40,40,0.3) 0%, transparent 50%);
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    /* ===== BACKGROUND VIDEO ===== */
+    #bg-video {
+        position: fixed; top: 0; left: 0;
+        width: 100%; height: 100%;
+        object-fit: cover;
+        z-index: -2;
+        display: none;
+    }
+
+    /* ===== SPLASH SCREEN ===== */
+    .splash-screen {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.95);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        transition: opacity 1.2s ease, backdrop-filter 1.2s ease;
+        backdrop-filter: blur(0px);
+    }
+    .splash-screen.hidden {
+        opacity: 0;
+        pointer-events: none;
+        backdrop-filter: blur(10px);
+    }
+    .logo-container {
+        margin-bottom: 3rem;
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeInUp 1s ease forwards 0.5s;
+    }
+    .logo {
+        font-size: 3.5rem;
+        font-weight: 700;
+        letter-spacing: 8px;
+        text-transform: uppercase;
+        background: linear-gradient(45deg, #fff, #aaa, #fff);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-size: 200% auto;
+        animation: shimmer 3s infinite linear;
+    }
+    @keyframes shimmer { 0% { background-position: 0% center; } 100% { background-position: 200% center; } }
+    .start-button {
+        width: 80px; height: 80px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        display: flex; justify-content: center; align-items: center;
+        cursor: pointer;
+        position: relative; overflow: hidden;
+        backdrop-filter: blur(5px);
+        box-shadow: 0 0 0 rgba(255,255,255,0.1);
+        animation: pulse 2.5s infinite ease-in-out;
+        transition: transform 0.3s ease;
+    }
+    .start-button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 20px rgba(255,255,255,0.15);
+        background: rgba(255,255,255,0.08);
+    }
+    .start-button::before {
+        content: '';
+        position: absolute;
+        width: 100%; height: 100%;
+        background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+        transform: translateX(-100%);
+    }
+    .start-button:hover::before { animation: shimmerEffect 1.5s infinite; }
+    @keyframes shimmerEffect { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+    .start-icon {
+        font-size: 2rem;
+        color: rgba(255,255,255,0.9);
+        transition: transform 0.3s ease;
+    }
+    .start-button:hover .start-icon { transform: rotate(90deg); }
+    .hint-text {
+        position: absolute; bottom: 30px;
+        font-size: 0.9rem; opacity: 0.6;
+        letter-spacing: 2px; text-transform: uppercase;
+        animation: fadeInOut 2s infinite ease-in-out;
+    }
+    @keyframes fadeInOut { 0%,100% {opacity:0.3;} 50% {opacity:0.7;} }
+
+    /* ===== CONTAINER & PROFILE CARDS ===== */
+    .container {
+        display: flex;
+        gap: 30px;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+        display: none;
+    }
+    .profile-card {
+        background: rgba(255,255,255,0.1);
+        backdrop-filter: blur(15px);
+        border-radius: 20px;
+        width: 280px;
+        padding: 20px;
+        color: #fff;
+        text-align: center;
+        transition: transform 0.3s ease;
+        box-shadow: 0 0 50px rgba(255,255,255,0.2); /* glow behind cards */
+        cursor: pointer;
+        animation: float 3s ease-in-out infinite;
+        transform-style: preserve-3d;
+        perspective: 1000px;
+    }
+    .profile-pic-container {
+        width: 120px; height: 120px;
+        margin: auto;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 3px solid #fff;
+        transition: transform 0.3s ease;
+    }
+    .profile-card:hover .profile-pic-container { transform: scale(1.1) rotateZ(5deg); }
+    .profile-pic { width: 100%; height: 100%; object-fit: cover; }
+    .username { font-size:1.4em; font-weight:bold; margin:10px 0; }
+    .badge { background:#e74c3c; padding:5px 12px; border-radius:20px; font-size:0.9em; display:inline-block; margin-bottom:15px; }
+    .details { font-size:0.9em; line-height:1.4; margin-bottom:15px; }
+    .social-links { display:flex; justify-content:center; gap:15px; }
+    .social-link { color:#fff; font-size:1.5em; transition:color 0.3s ease; }
+    .social-link:hover { color:#f39c12; }
+
+    @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } }
+
+    @media(max-width:600px){ .container { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="gradient-overlay"></div>
+
+<!-- BACKGROUND VIDEO -->
+<video id="bg-video" loop>
+    <source src="blacksm.mp4" type="video/mp4">
+</video>
+
+<!-- BACKGROUND MUSIC -->
+<audio id="bg-music" loop>
+    <source src="Neaky.mp3" type="audio/mpeg">
+</audio>
+
+<!-- SPLASH SCREEN -->
+<div class="splash-screen">
+    <div class="logo-container"><div class="logo">SLAT</div></div>
+    <div class="start-button" id="start-btn">
+        <i class="fas fa-play start-icon"></i>
+    </div>
+    <div class="hint-text">Click to Enter</div>
+</div>
+
+<!-- PROFILE CARDS -->
+<div class="container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-pic-container">
+                <img src="https://cdn.discordapp.com/avatars/1205489879195193356/4085e9348873843ca3c2e4acc242c2a5.webp?size=1024" class="profile-pic">
+            </div>
+            <div class="username">Vel</div>
+            <div class="badge">Gov</div>
+        </div>
+        <div class="details">Opsec.</div>
+        <div class="social-links">
+            <a href="https://discord.com/users/1205489879195193356" target="_blank" class="social-link">
+                <i class="fab fa-discord"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-pic-container">
+                <img src="https://cdn.discordapp.com/avatars/712394727428980788/09107c54b26afb89c9c4338ad94f4f8e.webp?size=1024" class="profile-pic">
+            </div>
+            <div class="username">Xone</div>
+            <div class="badge">Fed</div>
+        </div>
+        <div class="details">5+ years coding dev</div>
+        <div class="social-links">
+            <a href="https://discord.com/users/712394727428980788" target="_blank" class="social-link">
+                <i class="fab fa-discord"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+const startBtn = document.getElementById('start-btn');
+const splash = document.querySelector('.splash-screen');
+const bgVideo = document.getElementById('bg-video');
+const music = document.getElementById('bg-music');
+const container = document.querySelector('.container');
+
+startBtn.addEventListener('click', () => {
+    splash.classList.add('hidden');
+    setTimeout(() => {
+        splash.style.display = 'none';
+        bgVideo.style.display = 'block';
+        container.style.display = 'flex';
+        music.play();
+    }, 1200);
+});
+
+// Tilt & float effect for cards
+const cards = document.querySelectorAll('.profile-card');
+cards.forEach(card => {
+    card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const centerX = rect.width/2;
+        const centerY = rect.height/2;
+        const rotateX = ((y-centerY)/centerY)*10;
+        const rotateY = ((x-centerX)/centerX)*10;
+        card.style.transform = `rotateX(${-rotateX}deg) rotateY(${rotateY}deg) translateY(-10px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0px) rotateX(0deg) rotateY(0deg)';
+    });
+});
+</script>
+</body>
+</html>
